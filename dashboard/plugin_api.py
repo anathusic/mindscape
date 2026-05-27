@@ -333,6 +333,7 @@ async def search(
 
 
 @router.post("/seed-demo")
+@router.get("/seed-demo")
 async def seed_demo(force: bool = Query(False)):
     """Create a small demo graph. Idempotent unless force=true is passed."""
     try:
