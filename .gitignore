@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / frontend tooling
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build maps / temporary frontend artifacts
+*.map
+
+# Hermes local runtime data
+.hermes/
+graph.json
+*.log
+
+# Mindscape local runtime graph data
+mindscape/
+*.sqlite
+*.db
+*.jsonl
+
+# Local screenshots / recordings
+screenshots/raw/
+recordings/
+*.webm
+*.mp4
+*.mov
+
+# Archives / generated packages
+*.zip
+*.tar
+*.tar.gz
+
+# Temporary files
+tmp/
+temp/
+.cache/

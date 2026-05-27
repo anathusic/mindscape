@@ -1,0 +1,954 @@
+/* Mindscape plugin styles v2.1 — readability + full-height layout polish */
+
+/* CSS variables for node-type semantics. Tuned for the dark Hermes theme. */
+.ms-root {
+  --ms-type-reasoning: #38bdf8; /* cyan/blue */
+  --ms-type-tool-call: #f59e0b; /* amber */
+  --ms-type-memory: #a78bfa; /* violet */
+  --ms-type-decision: #22c55e; /* green */
+  --ms-type-session: #14b8a6; /* teal */
+  --ms-type-error: #ef4444; /* red */
+  --ms-type-manual: #94a3b8; /* slate gray */
+  --ms-type-default: #6b7280;
+}
+
+/* ---- Root: fill from current top to the bottom of the viewport ----
+   The JS in MindscapeApp sets .ms-root height in px each resize, but we also
+   keep a CSS fallback so the layout never visually detaches from the bottom
+   if the JS measurement is delayed.
+*/
+.ms-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: 100%;
+  font-family: inherit;
+  color: inherit;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.ms-root * {
+  box-sizing: border-box;
+}
+
+/* ---- Top bar ---- */
+.ms-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid hsl(var(--border, 220 13% 22%));
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.ms-topbar h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.ms-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.ms-tab {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  transition: background 0.15s;
+}
+
+.ms-tab:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+}
+
+.ms-tab.active {
+  background: hsl(var(--primary, 221 83% 53%) / 0.15);
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.4);
+  color: hsl(var(--primary, 221 83% 53%));
+}
+
+.ms-topbar-spacer {
+  flex: 1;
+}
+
+.ms-status {
+  font-size: 0.75rem;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* ---- Body layout (must fill remaining height) ---- */
+.ms-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0; /* critical for flex children to scroll inside */
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ---- Filter sidebar (overlay floating panel) ---- */
+.ms-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-filters-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 30;
+  width: 240px;
+  height: 100%;
+  background: hsl(var(--background, 224 71% 4%) / 0.96);
+  border-right: 1px solid hsl(var(--border, 220 13% 22%));
+  padding: 0;
+  overflow-y: auto;
+  backdrop-filter: blur(8px);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+}
+
+.ms-filters-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid hsl(var(--border, 220 13% 22%));
+  flex-shrink: 0;
+}
+
+.ms-filters-overlay .ms-filter-section {
+  padding: 10px 12px 0;
+}
+
+.ms-filter-section h4 {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  margin: 0 0 6px;
+}
+
+.ms-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: transparent;
+  margin: 2px 2px 0 0;
+  color: inherit;
+  transition: background 0.12s;
+}
+
+.ms-filter-tag:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+}
+
+.ms-filter-tag.active {
+  background: hsl(var(--primary, 221 83% 53%) / 0.18);
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.5);
+  color: hsl(var(--primary, 221 83% 53%));
+}
+
+.ms-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.ms-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: hsl(var(--primary, 221 83% 53%));
+}
+
+/* ---- Main content (fills body remainder, full height to bottom) ---- */
+.ms-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+}
+
+/* ---- Graph canvas ---- */
+.ms-graph-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: hsl(var(--background, 224 71% 4%));
+}
+
+.ms-graph-svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  display: block;
+}
+
+.ms-graph-svg:active {
+  cursor: grabbing;
+}
+
+.ms-node circle {
+  transition: r 0.15s, stroke-width 0.15s, filter 0.15s;
+  cursor: pointer;
+}
+
+.ms-node text {
+  font-size: 10px;
+  fill: currentColor;
+  pointer-events: none;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: hsl(var(--background, 224 71% 4%));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  opacity: 0.78;
+}
+
+.ms-node.is-selected text,
+.ms-node.is-hover text {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.ms-node.is-selected circle {
+  filter: drop-shadow(0 0 8px hsl(var(--primary, 221 83% 53%) / 0.85))
+    drop-shadow(0 0 14px hsl(var(--primary, 221 83% 53%) / 0.45));
+}
+
+.ms-link {
+  stroke-opacity: 0.35;
+  transition: stroke-opacity 0.12s;
+}
+
+.ms-link.is-incident {
+  stroke-opacity: 0.75;
+}
+
+/* ---- Tooltip ---- */
+.ms-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: hsl(var(--popover, 224 71% 8%));
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  max-width: 280px;
+  z-index: 50;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.ms-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.ms-tooltip-content {
+  opacity: 0.75;
+  margin-bottom: 6px;
+  font-size: 0.76rem;
+  white-space: pre-wrap;
+}
+.ms-tooltip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ms-tooltip-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: hsl(var(--muted, 220 13% 18%));
+}
+.ms-tooltip-type {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- Node inspector panel (full height to bottom) ---- */
+.ms-inspector {
+  width: 320px;
+  flex-shrink: 0;
+  height: 100%;
+  border-left: 1px solid hsl(var(--border, 220 13% 22%));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: hsl(var(--background, 224 71% 4%) / 0.55);
+}
+
+.ms-inspector-header {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-bottom: 1px solid hsl(var(--border, 220 13% 22%));
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ms-inspector-header h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+.ms-inspector-type-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 6px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.ms-inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-inspector-section h4 {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  margin: 0 0 8px;
+}
+
+.ms-inspector-content {
+  font-size: 0.82rem;
+  opacity: 0.9;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ms-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ms-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: hsl(var(--muted, 220 13% 18%));
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+}
+
+.ms-kv-table {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 0.78rem;
+}
+
+.ms-kv-table dt {
+  opacity: 0.55;
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  align-self: center;
+}
+
+.ms-kv-table dd {
+  margin: 0;
+  word-break: break-word;
+  opacity: 0.9;
+}
+
+.ms-linked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ms-linked-item {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background 0.12s, border-color 0.12s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+
+.ms-linked-item:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.45);
+}
+
+.ms-linked-dir {
+  font-size: 0.7rem;
+  opacity: 0.55;
+  width: 14px;
+  text-align: center;
+}
+
+.ms-linked-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-linked-rel {
+  font-size: 0.66rem;
+  opacity: 0.55;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ms-meta {
+  font-size: 0.75rem;
+  opacity: 0.55;
+}
+
+.ms-inspector-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid hsl(var(--border, 220 13% 22%));
+  flex-shrink: 0;
+}
+
+/* ---- Timeline view ---- */
+.ms-timeline {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ms-timeline-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+  border-bottom: 1px solid hsl(var(--border, 220 13% 22%) / 0.5);
+}
+
+.ms-timeline-item:hover .ms-timeline-title {
+  color: hsl(var(--primary, 221 83% 53%));
+}
+
+.ms-timeline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(var(--primary, 221 83% 53%));
+  margin-top: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.ms-timeline-title {
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: color 0.12s;
+}
+
+.ms-timeline-meta {
+  font-size: 0.73rem;
+  opacity: 0.55;
+  margin-top: 3px;
+}
+/* ============================================================
+   Clusters view — readable card-style accordion
+   ============================================================ */
+.ms-clusters {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ms-clusters-toolbar {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ms-cluster {
+  height: auto;
+  max-height: none;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.ms-cluster.is-open {
+  height: auto;
+  max-height: none;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ms-cluster-header,
+button.ms-cluster-header {
+  height: auto;
+  min-height: 38px;
+  max-height: none;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+
+button.ms-cluster-header:hover,
+button.ms-cluster-header:focus-visible {
+  background: rgba(255, 255, 255, 0.045);
+  outline: none;
+}
+
+.ms-cluster.is-open > .ms-cluster-header,
+.ms-cluster.is-open > button.ms-cluster-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ms-cluster-caret {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 14px;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+}
+
+.ms-cluster-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-cluster-badge {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 1;
+}
+
+/* This is the actual body-height fix */
+.ms-cluster-items {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  flex: 0 0 auto;
+}
+
+.ms-cluster-item,
+button.ms-cluster-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  max-height: none;
+  padding: 7px 12px 7px 34px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  color: rgba(255, 255, 255, 0.74);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.ms-cluster-item:hover,
+button.ms-cluster-item:hover,
+button.ms-cluster-item:focus-visible {
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(255, 255, 255, 0.94);
+  outline: none;
+}
+
+.ms-cluster-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-cluster-item-type {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---- Search view ---- */
+.ms-search {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+}
+
+.ms-search-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ms-search-input {
+  flex: 1;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: hsl(var(--muted, 220 13% 18%) / 0.4);
+  color: inherit;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.ms-search-input:focus {
+  outline: none;
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.5);
+}
+
+.ms-search-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ms-search-result {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.ms-search-result:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.4);
+}
+
+.ms-search-result-title {
+  font-size: 0.86rem;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+
+.ms-search-result-snippet {
+  font-size: 0.76rem;
+  opacity: 0.6;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---- Edit modal ---- */
+.ms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+
+.ms-modal {
+  background: hsl(var(--popover, 224 71% 8%));
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  border-radius: 12px;
+  padding: 20px;
+  width: 420px;
+  max-width: 95vw;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-modal h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ms-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ms-form-group label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.ms-form-input,
+.ms-form-textarea {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: hsl(var(--muted, 220 13% 18%) / 0.4);
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
+.ms-form-input:focus,
+.ms-form-textarea:focus {
+  outline: none;
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.6);
+}
+
+.ms-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* ---- Buttons ---- */
+.ms-btn {
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: transparent;
+  color: inherit;
+  transition: background 0.12s, border-color 0.12s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.ms-btn:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+}
+
+.ms-btn-primary {
+  background: hsl(var(--primary, 221 83% 53%));
+  border-color: transparent;
+  color: #fff;
+}
+
+.ms-btn-primary:hover {
+  opacity: 0.88;
+}
+
+.ms-btn-danger {
+  background: hsl(var(--destructive, 0 72% 51%) / 0.15);
+  border-color: hsl(var(--destructive, 0 72% 51%) / 0.4);
+  color: hsl(var(--destructive, 0 72% 51%));
+}
+
+.ms-btn-danger:hover {
+  background: hsl(var(--destructive, 0 72% 51%) / 0.25);
+}
+
+.ms-btn-icon {
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.ms-btn-active {
+  background: hsl(var(--primary, 221 83% 53%) / 0.15);
+  border-color: hsl(var(--primary, 221 83% 53%) / 0.4);
+  color: hsl(var(--primary, 221 83% 53%));
+}
+
+/* ---- Empty state ---- */
+.ms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 10px;
+  padding: 32px;
+  opacity: 0.75;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.ms-empty-icon {
+  font-size: 2.6rem;
+  opacity: 0.6;
+}
+
+.ms-empty-title {
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.ms-empty-hint {
+  font-size: 0.8rem;
+  opacity: 0.55;
+  max-width: 360px;
+  line-height: 1.5;
+}
+
+.ms-empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ---- Graph controls overlay ---- */
+.ms-graph-controls {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+
+.ms-graph-ctrl-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid hsl(var(--border, 220 13% 22%));
+  background: hsl(var(--background, 224 71% 4%) / 0.88);
+  color: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+  transition: background 0.12s;
+}
+
+.ms-graph-ctrl-btn:hover {
+  background: hsl(var(--muted, 220 13% 18%));
+}
+
+/* ---- Depth/info readout ---- */
+.ms-depth-info {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-size: 0.72rem;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ---- Loading ---- */
+.ms-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  opacity: 0.55;
+  font-size: 0.9rem;
+}
+
+/* Remove dashboard wrapper bottom padding only when Mindscape is mounted */
+.w-full.min-w-0:has(.ms-root) {
+  padding-bottom: 0 !important;
+}

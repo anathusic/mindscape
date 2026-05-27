@@ -1,0 +1,14 @@
+{
+  "name": "mindscape",
+  "label": "Mindscape",
+  "description": "Interactive knowledge graph — explore your agent's thought graph, filter by tags and time, drill into connections",
+  "icon": "Network",
+  "version": "2.0.0",
+  "tab": {
+    "path": "/mindscape",
+    "position": "after:skills"
+  },
+  "entry": "dist/index.js",
+  "css": "dist/style.css",
+  "api": "plugin_api.py"
+}
