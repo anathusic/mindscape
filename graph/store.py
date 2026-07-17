@@ -69,7 +69,7 @@ def _truncate(value, limit: int = 4000):
     return value
 
 
-def add_node(title, content="", tags=None, metadata=None):
+def add_node(title, content="", tags=None, metadata=None, auto_link=True):
     title = (title or "").strip() or "Untitled"
     content = _truncate(content or "")
     tags = list(dict.fromkeys(tags or []))  # dedup, preserve order
@@ -118,20 +118,21 @@ def add_node(title, content="", tags=None, metadata=None):
             node["confidence"] = metadata.get("confidence")
         graph["nodes"].append(node)
 
-        # Auto-link nodes that share at least one tag
-        new_tags = set(node["tags"])
-        if new_tags:
-            for existing in graph["nodes"][:-1]:
-                shared = new_tags & set(existing.get("tags", []))
-                if not shared:
-                    continue
-                if _edge_exists(graph["edges"], node["id"], existing["id"], "shared-tag"):
-                    continue
-                graph["edges"].append({
-                    "source": node["id"],
-                    "target": existing["id"],
-                    "relation": "shared-tag",
-                })
+        # Auto-link nodes that share at least one tag (skipped when auto_link=False)
+        if auto_link:
+            new_tags = set(node["tags"])
+            if new_tags:
+                for existing in graph["nodes"][:-1]:
+                    shared = new_tags & set(existing.get("tags", []))
+                    if not shared:
+                        continue
+                    if _edge_exists(graph["edges"], node["id"], existing["id"], "shared-tag"):
+                        continue
+                    graph["edges"].append({
+                        "source": node["id"],
+                        "target": existing["id"],
+                        "relation": "shared-tag",
+                    })
 
         save_graph(graph)
         return node

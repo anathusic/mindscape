@@ -243,7 +243,7 @@
         ws.onmessage = (ev) => {
           try {
             const msg = JSON.parse(ev.data);
-            if (msg.event === "mindscape.graph.init") {
+            if (msg.event === "mindscape.graph.init" || msg.event === "mindscape.graph.changed") {
               setGraph(msg.data || { nodes: [], edges: [] });
             } else if (msg.event === "mindscape.node.created") {
               setGraph((g) => {
@@ -349,6 +349,7 @@
   // GraphCanvas — SVG force-directed graph with pan/zoom
   // -------------------------------------------------------------------------
   function GraphCanvas({
+    graphKey,
     nodes,
     edges,
     selectedNodeId,
@@ -414,7 +415,7 @@
       cancelAnimationFrame(animRef.current);
       animRef.current = requestAnimationFrame(animate);
       return () => cancelAnimationFrame(animRef.current);
-    }, [nodes.map((n) => n.id).join(","), edges.length]);
+    }, [graphKey, nodes.map((n) => n.id).join(","), edges.length]);
 
     function onWheel(e) {
       e.preventDefault();
@@ -1529,6 +1530,7 @@
   function MindscapeApp() {
     const rootRef = useRef(null);
     const { graph, setGraph, loading, wsStatus, reload } = useGraph();
+    const [graphKey, setGraphKey] = useState(0);
     const [activeTab, setActiveTab] = useState("graph");
     const [selectedNodeId, setSelectedNodeId] = useState(null);
     const [editingNode, setEditingNode] = useState(null);
@@ -1540,6 +1542,7 @@
       nodeType: null,
     });
     const [seeding, setSeeding] = useState(false);
+    const [vaultImporting, setVaultImporting] = useState(false);
 
     // Fill from this element's top edge to the bottom of the viewport.
     useEffect(() => {
@@ -1619,12 +1622,17 @@
       setShowNewModal(false);
     }
 
+    function bumpAndReload() {
+      setGraphKey((k) => k + 1);
+      return reload();
+    }
+
     async function handleSeedDemo(force) {
       if (seeding) return;
       setSeeding(true);
       try {
         await postJSON("/seed-demo" + (force ? "?force=true" : ""));
-        await reload();
+        await bumpAndReload();
       } catch (err) {
         console.error("[mindscape] seed-demo failed:", err);
         alert(
@@ -1633,6 +1641,29 @@
         );
       } finally {
         setSeeding(false);
+      }
+    }
+
+    async function handleVaultImport() {
+      if (vaultImporting) return;
+      setVaultImporting(true);
+      try {
+        const result = await postJSON("/vault-import");
+        await bumpAndReload();
+        alert(
+          "Vault imported: " +
+          result.imported_nodes + " nodes, " +
+          result.imported_edges + " edges" +
+          (result.skipped ? " (" + result.skipped + " skipped)" : "")
+        );
+      } catch (err) {
+        console.error("[mindscape] vault-import failed:", err);
+        alert(
+          "Vault import failed: " +
+          (err && err.message ? err.message : err)
+        );
+      } finally {
+        setVaultImporting(false);
       }
     }
 
@@ -1708,7 +1739,17 @@
           ),
         h(
           "button",
-          { className: "ms-btn", onClick: reload, title: "Refresh" },
+          {
+            className: "ms-btn",
+            onClick: handleVaultImport,
+            title: "Import Vault notes into graph",
+            disabled: vaultImporting,
+          },
+          vaultImporting ? "Importing…" : "🗄 Vault laden"
+        ),
+        h(
+          "button",
+          { className: "ms-btn", onClick: bumpAndReload, title: "Refresh" },
           "↻"
         ),
         h(
@@ -1745,6 +1786,7 @@
                   seeding,
                 })
               : h(GraphCanvas, {
+                  graphKey,
                   nodes: filteredNodes,
                   edges: filteredEdges,
                   selectedNodeId,
