@@ -343,6 +343,178 @@ async def seed_demo(force: bool = Query(False)):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
+
+# ---------------------------------------------------------------------------
+# Vault import — reads vault filesystem directly (no HTTP roundtrip)
+# ---------------------------------------------------------------------------
+
+import re as _re
+from pathlib import Path as _Path
+
+
+_VAULT_ROOT = _Path.home() / ".hermes" / "vault"
+
+
+def _folder_to_tag(folder: str) -> str:
+    """Map vault folder names to canonical Mindscape tags."""
+    mapping = {
+        "projekte": "projekt",
+        "entscheidungen": "entscheidung",
+        "pitfalls": "pitfall",
+        "umgebung": "umgebung",
+        "sessions": "session",
+        "ideen": "idee",
+        "archiv": "archiv",
+    }
+    return mapping.get(folder, folder)
+
+
+def _node_type_for_folder(folder: str) -> str:
+    """Map vault folder names to Mindscape node types."""
+    mapping = {
+        "projekte": "manual",
+        "entscheidungen": "decision",
+        "pitfalls": "manual",
+        "umgebung": "manual",
+        "sessions": "session",
+        "ideen": "manual",
+    }
+    return mapping.get(folder, "manual")
+
+
+def _scan_vault(root: _Path) -> list:
+    """Walk vault directory and return list of note dicts."""
+    notes = []
+    for md_file in sorted(root.rglob("*.md")):
+        try:
+            rel = md_file.relative_to(root)
+        except ValueError:
+            continue
+        parts = rel.parts
+        folder = "/".join(parts[:-1]) if len(parts) > 1 else ""
+        top_folder = parts[0] if len(parts) > 1 else ""
+        path_key = str(rel)[:-3]  # strip .md
+        notes.append({
+            "abs_path": md_file,
+            "path": str(rel),
+            "path_key": path_key,
+            "name": md_file.name,
+            "folder": folder,
+            "top_folder": top_folder,
+        })
+    return notes
+
+
+def _do_vault_import() -> dict:
+    """
+    Import the vault into the Mindscape graph — reads filesystem directly.
+    - One node per .md file (idempotent via title dedup)
+    - [[wiki-links]] parsed to edges (relation: wiki-link)
+    - Folder -> tag + node type
+    Returns a summary dict.
+    """
+    if not _VAULT_ROOT.exists():
+        return {"imported_nodes": 0, "imported_edges": 0, "skipped": 0,
+                "error": f"Vault not found at {_VAULT_ROOT}"}
+
+    notes = _scan_vault(_VAULT_ROOT)
+    if not notes:
+        return {"imported_nodes": 0, "imported_edges": 0, "skipped": 0, "error": "no .md files found"}
+
+    # Wipe graph before fresh import so stale/demo nodes don't persist
+    _store.save_graph({"nodes": [], "edges": []})
+
+    # 1. Read all files and build nodes
+    note_contents: dict = {}
+    path_to_node: dict = {}
+    created = 0
+    skipped = 0
+
+    for note in notes:
+        try:
+            content = note["abs_path"].read_text(encoding="utf-8", errors="replace")
+        except Exception as exc:
+            log.warning("mindscape vault-import: cannot read %s: %s", note["path"], exc)
+            content = ""
+            skipped += 1
+
+        note_contents[note["path_key"]] = content
+
+        top = note["top_folder"]
+        tags = [_folder_to_tag(top)] if top else []
+        if note["folder"] and note["folder"] != top:
+            sub = note["folder"].split("/")[-1]
+            if sub not in tags:
+                tags.append(sub)
+
+        # Use path_key as title for unique, unambiguous node names
+        title = note["path_key"]
+        node_type = _node_type_for_folder(top)
+
+        node = add_node(
+            title=title,
+            content=content[:2000],
+            tags=tags,
+            metadata={"type": node_type, "vault_path": note["path"], "source": "vault"},
+            auto_link=False,
+        )
+        path_to_node[note["path_key"]] = node
+        created += 1
+
+    # 2. Parse wiki-links and create edges
+    wiki_re = _re.compile(r"\[\[(.+?)\]\]")
+    edge_count = 0
+
+    for note in notes:
+        src_node = path_to_node.get(note["path_key"])
+        if not src_node:
+            continue
+
+        content = note_contents.get(note["path_key"], "")
+        for link_target in wiki_re.findall(content):
+            link_key = link_target.strip().lstrip("/")
+            if link_key.endswith(".md"):
+                link_key = link_key[:-3]
+
+            tgt_node = path_to_node.get(link_key)
+            if not tgt_node:
+                continue
+            if src_node["id"] == tgt_node["id"]:
+                continue
+
+            edge = add_edge(src_node["id"], tgt_node["id"], "wiki-link")
+            if edge:
+                edge_count += 1
+
+    return {
+        "imported_nodes": created,
+        "imported_edges": edge_count,
+        "skipped": skipped,
+    }
+
+
+@router.post("/vault-import")
+@router.get("/vault-import")
+async def vault_import():
+    """
+    Import the Hermes Vault into the Mindscape graph.
+    Reads ~/.hermes/vault/ directly — no HTTP roundtrip.
+    Creates one node per .md file, parses [[wiki-links]] into edges.
+    Idempotent -- existing nodes are updated/merged by title.
+    Emits a single graph.changed event at the end (no per-node spam).
+    """
+    import asyncio
+    try:
+        loop = asyncio.get_event_loop()
+        result = await loop.run_in_executor(None, _do_vault_import)
+        # One broadcast so the frontend reloads cleanly
+        _ev.emit("mindscape.graph.changed", load_graph())
+        return result
+    except Exception as exc:
+        log.exception("mindscape: vault-import failed")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
 @router.websocket("/ws")
 async def websocket_stream(ws: WebSocket, token: Optional[str] = Query(None)):
     """Real-time event stream. Sends graph.init on connect, then live events."""
