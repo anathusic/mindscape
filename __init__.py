@@ -121,7 +121,6 @@ def register(ctx):
         ("post_tool_call", on_post_tool_call),
         ("post_llm_call", on_post_llm_call),
         ("on_session_start", on_session_start),
-        ("session_start", on_session_start),
         ("subagent_stop", on_subagent_stop),
     ):
         try:
