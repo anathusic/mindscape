@@ -11,10 +11,15 @@ const MINDSCAPE_CSS = '/* Mindscape plugin styles v2.1 — readability + full-he
 
 // The webapp sets user-select: none on the whole UI and only re-enables it for
 // chat content, so nothing in this plugin (incl. modals) could be selected or
-// copied. display: contents keeps the layout untouched; buttons keep the
-// host's own rule.
+// copied. Inheritance alone is not enough (it did not take effect), so the rule
+// targets every descendant, like the finanzassistent plugin. display: contents
+// keeps the layout untouched; buttons keep the host's own rule.
+const SELECTABLE_CSS =
+  '.plugin-selectable, .plugin-selectable * { -webkit-user-select: text; user-select: text; }' +
+  '.plugin-selectable button, .plugin-selectable [role=button] { -webkit-user-select: none; user-select: none; }'
 const selectable = (child) =>
-  React.createElement('div', { style: { display: 'contents', WebkitUserSelect: 'text', userSelect: 'text' } }, child)
+  React.createElement('div', { className: 'plugin-selectable', style: { display: 'contents' } },
+    React.createElement('style', null, SELECTABLE_CSS), child)
 
 export default {
   id: 'mindscape',
